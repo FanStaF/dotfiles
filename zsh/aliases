@@ -37,8 +37,35 @@ alias GF='git fetch'
 alias GC='git commit'
 alias GL='git log --oneline'
 
+# Git: fetch, then show commits on origin/main not yet deployed
+# (everything newer than the latest vYYYY.MM.DD deploy tag, plus the tagged baseline).
+GD() {
+    git fetch --tags --quiet origin || return
+    local tag
+    tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' origin/main 2>/dev/null)
+    if [ -z "$tag" ]; then
+        echo "No deploy tag (v*) found on origin/main"
+        return 1
+    fi
+    git log --no-color --format='%h%x09%ad%x09%an%x09%s%x09%D' \
+        --date=format:'%b %d %H:%M' "$tag^..origin/main" \
+        | awk -F'\t' -v tag="$tag" '
+            BEGIN{
+                y="\033[33m"; g="\033[32m"; d="\033[90m"; b="\033[1m"; r="\033[0m";
+                printf "\n%sUndeployed — commits on origin/main newer than %s%s\n\n", b, tag, r;
+            }
+            {
+                auth=$3;
+                if(length(auth)>14){ auth=substr(auth,1,13) "\xe2\x80\xa6"; }
+                if(index($5,"tag: " tag)>0){ printf "%s  ──────────── deployed ────────────%s\n", d, r; }
+                printf "  %s%-8s%s %s%-13s%s %s%-14s%s %s\n", y,$1,r, d,$2,r, g,auth,r, $4;
+            }
+            END{ printf "\n"; }
+        '
+}
+
 alias mailhog='docker run -p 8025:8025 -p 1025:1025 mailhog/mailhog'
-alias kali='docker run --rm --net=host -it --shm-size=512m -p 6901:6901 -e VNC_PW=password kasmweb/kali-rolling-desktop:1.16.0'
+alias kali='docker run --rm -it --cap-add=NET_ADMIN --device /dev/net/tun -v $HOME/thm:/home/kasm-user/thm --shm-size=512m -p 6901:6901 -e VNC_PW=password kali-custom'
 alias msf='docker run --rm --net=host -ti metasploitframework/metasploit-framework'
 
 # enable color support of ls and also add handy aliases

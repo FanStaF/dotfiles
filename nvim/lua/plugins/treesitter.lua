@@ -12,7 +12,7 @@ return {
 
             require("nvim-treesitter").install({
                 "css","html","javascript","json","lua",
-                "markdown","php","sql","tsx","typescript","vim","vue",
+                "markdown","markdown_inline","php","sql","tsx","typescript","vim","vue",
             })
         end,
     },
